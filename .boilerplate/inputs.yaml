@@ -1,1 +1,14 @@
-## Module configuration
+## Copy the applicable settings and provide a staged artifact for publication.
+#
+# release_name: example-release
+#
+# settings:
+#   region: nyc3 # (Required) Spaces region where the existing bucket lives.
+#   bucket: app-static # (Required) Existing bucket dedicated to app assets.
+#   key_prefix: null # (Optional) Exclusive deployment prefix. Default: release_name.
+#   public_read: false # (Optional) Whether uploaded objects are anonymous-readable. Default: false.
+#   cache_control: null # (Optional) Cache-Control override for non-HTML assets. Default: private (or public if public_read), max-age=300.
+#   content_types: {} # (Optional) MIME type overrides keyed by lowercase extension without the dot. Default: {}.
+#
+# artifact:
+#   static_dir: /staging/site
