@@ -7,43 +7,56 @@
 #     Distributed Under Apache v2.0 License
 #
 
-# is_hub: false # (Optional) Is this a hub or spoke configuration? Default: false
-variable "is_hub" {
-  description = "Is this a hub or spoke configuration?"
-  type        = bool
-  default     = false
-}
-
-# spoke_def: "001" # (Optional) Spoke ID Number, must be a 3 digit number. Default: "001"
-variable "spoke_def" {
-  description = "Spoke ID Number, must be a 3 digit number"
+variable "release_name" {
+  description = "(Required) Unique Blueprint release ID within the deployment state and target scope."
   type        = string
-  default     = "001"
+  nullable    = false
+
   validation {
-    condition     = (length(var.spoke_def) == 3) && tonumber(var.spoke_def) != null
-    error_message = "The spoke_def must be a 3 digit number as string."
+    condition     = length(var.release_name) <= 63 && can(regex("^[a-z][a-z0-9]*(-[a-z0-9]+)*$", var.release_name))
+    error_message = "release_name must be a lowercase name of at most 63 characters, start with a letter, and use only letters, digits or single hyphens."
   }
 }
 
-# org: # (Required) Organization details
-#   organization_name: "example" # (Required) The name of the organization
-#   organization_unit: "devops"  # (Required) The unit within the organization
-#   environment_type: "production" # (Required) The type of environment (e.g. production, staging)
-#   environment_name: "prod"      # (Required) The name of the environment
-variable "org" {
-  description = "Organization details"
+variable "artifact" {
+  description = "(Optional for destroy/unlock) Normalized staged artifact supplied by Blueprint. Apply requires a staged static_dir."
   type = object({
-    organization_name = string
-    organization_unit = string
-    environment_type  = string
-    environment_name  = string
+    image        = optional(string)
+    package_path = optional(string)
+    static_dir   = optional(string)
+    openapi_path = optional(string)
+    version      = optional(string)
   })
+  default  = {}
+  nullable = false
 }
 
-# extra_tags: # (Optional) Extra tags to add to the resources. Default: {}
-#   Tag1: "Value1"
-variable "extra_tags" {
-  description = "Extra tags to add to the resources"
-  type        = map(string)
-  default     = {}
+# settings:
+#   region: nyc3 # (Required) Spaces region where the existing bucket lives.
+#   bucket: app-static # (Required) Existing bucket dedicated to app assets.
+#   key_prefix: null # (Optional) Exclusive deployment prefix. Default: release_name.
+#   public_read: false # (Optional) Whether uploaded objects are anonymous-readable. Default: false.
+#   cache_control: null # (Optional) Cache-Control override for non-HTML assets. Default: private (or public if public_read), max-age=300.
+#   content_types: {} # (Optional) MIME type overrides keyed by lowercase extension without the dot. Default: {}.
+variable "settings" {
+  description = "(Required) Existing Spaces bucket and exclusive deployment prefix; only objects in the prefix are managed."
+  type = object({
+    region        = string
+    bucket        = string
+    key_prefix    = optional(string)
+    public_read   = optional(bool, false)
+    cache_control = optional(string)
+    content_types = optional(map(string), {})
+  })
+  nullable = false
+
+  validation {
+    condition = (
+      can(regex("^[a-z]+[0-9]+$", var.settings.region)) &&
+      try(length(var.settings.bucket) >= 3 && length(var.settings.bucket) <= 63 &&
+      can(regex("^[a-z0-9]+(-[a-z0-9]+)*$", var.settings.bucket)), false) &&
+      (var.settings.key_prefix == null ? true : can(regex("^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$", var.settings.key_prefix)))
+    )
+    error_message = "Specify a Spaces region, valid bucket name and an optional nonempty relative key prefix with safe path segments."
+  }
 }
